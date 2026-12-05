@@ -26,6 +26,8 @@ final class Session {
     public const CLOSE_PROTOCOL = 4002;
     public const CLOSE_VERSION = 4003;
     public const CLOSE_LINKED = 4009;
+    /** the notification that stops a request the caller no longer waits for: {"id": <the id of the request>} */
+    public const CANCEL = '$/cancel';
     /** control messages waiting for the writer: a peer that stops reading must not grow our memory */
     public const MAX_CONTROL_BACKLOG = 1024;
     /** an answer echoes the id of its request */
@@ -358,6 +360,12 @@ final class Session {
             $this->sendControl(false, json_encode(['jsonrpc' => '2.0', 'id' => $id, 'method' => $method, 'params' => $params], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
             $limit = new TimeoutCancellation($timeout);
             return $d->getFuture()->await($cancellation === null ? $limit : new CompositeCancellation($limit, $cancellation));
+        } catch (\Amp\CancelledException $e) {
+            // nobody waits for the answer any more: the other side stops the work instead of finishing it for nothing
+            if (!$this->closed) {
+                $this->notify(self::CANCEL, ['id' => $id]);
+            }
+            throw $e;
         } finally {
             unset($this->pending[$id]);
         }

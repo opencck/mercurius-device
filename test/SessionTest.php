@@ -75,6 +75,29 @@ final class SessionTest extends AsyncTestCase {
         $a->close();
     }
 
+    /** A cancelled request tells the other side, so it stops the work: $/cancel with the id of the request. */
+    public function testACancelledRequestSendsCancel(): void {
+        /** @var \Amp\DeferredFuture<mixed> $seen */
+        $seen = new \Amp\DeferredFuture();
+        $handler = static function (string $method, mixed $params, Session $s) use ($seen): mixed {
+            if ($method === '$/cancel') {
+                $seen->complete($params);
+                return null;
+            }
+            delay(5);
+            return null;
+        };
+        [$a] = self::pair(hb: $handler);
+        try {
+            $a->request('slow', [], 30.0, new TimeoutCancellation(0.05));
+            self::fail('not cancelled');
+        } catch (\Amp\CancelledException) {
+            // expected
+        }
+        self::assertSame(['id' => 1], $seen->getFuture()->await(new TimeoutCancellation(1)));
+        $a->close();
+    }
+
     public function testStreamWindow(): void {
         $p = self::policy();
         [$a, $b, $ca] = self::pair($p);
