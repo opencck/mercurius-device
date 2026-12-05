@@ -363,7 +363,12 @@ final class Session {
         } catch (\Amp\CancelledException $e) {
             // nobody waits for the answer any more: the other side stops the work instead of finishing it for nothing
             if (!$this->closed) {
-                $this->notify(self::CANCEL, ['id' => $id]);
+                try {
+                    $this->notify(self::CANCEL, ['id' => $id]);
+                } catch (\Throwable) {
+                    // the connection is going (a full backlog closes it): the work stops with it; the caller still
+                    // hears of its own cancellation
+                }
             }
             throw $e;
         } finally {
