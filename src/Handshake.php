@@ -81,9 +81,9 @@ final class Handshake {
         return DeviceKey::verify($pending->hello->key, self::clientData($audience, $pending->nonce, $pending->hello->nonce, $serverFingerprint), $signature);
     }
 
-    /** The answer that ends a handshake that passed. */
-    public static function ready(string $device, string $name): string {
-        return json_encode(['type' => 'ready', 'device' => $device, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    /** The answer that ends a handshake that passed; status "pending" — the device waits for the owner's decision. */
+    public static function ready(string $device, string $name, string $status = 'active'): string {
+        return json_encode(['type' => 'ready', 'device' => $device, 'name' => $name, 'status' => $status], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     }
 
     /** The answer that ends one that did not; the connection then closes with 4001. */
