@@ -30,6 +30,7 @@ final class Stream {
     private bool $localFin = false;
     private bool $localReset = false;
     private bool $sessionClosed = false;
+    private int $sent = 0;
 
     public function __construct(private readonly Session $session, public readonly int $id, private readonly Policy $policy) {
         $this->sendWindow = $policy->window;
@@ -94,11 +95,18 @@ final class Stream {
         $this->wakeCredit();
     }
 
+    /** Bytes of this stream handed to the connection: after a cancelled write, what did go. */
+    public function sent(): int {
+        return $this->sent;
+    }
+
     /**
-     * Sends the bytes frame by frame, waiting for credit when the window is spent.
+     * Sends the bytes frame by frame, waiting for credit when the window is spent. A cancellation stops the wait for
+     * credit; a frame already queued is sent regardless, and sent() counts it.
      *
      * @throws SessionClosed
      * @throws ResetError the other side reset the stream
+     * @throws \Amp\CancelledException
      */
     public function write(string $bytes, ?Cancellation $cancellation = null): void {
         $offset = 0;
@@ -120,16 +128,18 @@ final class Stream {
                 $waiter->getFuture()->await($cancellation);
                 continue;
             }
+            $cancellation?->throwIfRequested();
             $n = min($length - $offset, $this->policy->frame, $this->sendWindow);
             $this->sendWindow -= $n;
-            $this->session->sendData(FrameCodec::encode(Frame::data($this->id, substr($bytes, $offset, $n))), $cancellation);
+            $this->session->sendData(FrameCodec::encode(Frame::data($this->id, substr($bytes, $offset, $n))));
+            $this->sent += $n;
             $offset += $n;
         }
     }
 
     /**
      * The next chunk; null after the other side's FIN. Everything that arrived is read before a reset or the end of
-     * the session is reported.
+     * the session is reported. One reader and one writer per stream: a second waiter would replace the first.
      *
      * @throws ResetError
      * @throws SessionClosed
@@ -139,7 +149,7 @@ final class Stream {
             if ($this->received !== []) {
                 $chunk = array_shift($this->received);
                 $this->consumed += strlen($chunk);
-                if ($this->consumed >= intdiv($this->policy->window, 2) && $this->remoteReset === null && !$this->remoteFin && !$this->sessionClosed) {
+                if ($this->consumed >= intdiv($this->policy->window, 2) && $this->remoteReset === null && !$this->remoteFin && !$this->localReset && !$this->sessionClosed) {
                     $credit = $this->consumed;
                     $this->consumed = 0;
                     $this->receiveRoom += $credit;
@@ -150,10 +160,13 @@ final class Stream {
             if ($this->remoteReset !== null) {
                 throw $this->remoteReset;
             }
+            if ($this->localReset) {
+                throw new \LogicException('the stream was reset by this side');
+            }
             if ($this->remoteFin) {
                 return null;
             }
-            if ($this->sessionClosed) {
+            if ($this->sessionClosed || $this->session->isClosed()) {
                 throw $this->session->closedError();
             }
             /** @var DeferredFuture<null> $waiter */
@@ -183,6 +196,7 @@ final class Stream {
         $this->localReset = true;
         $this->session->forget($this->id);
         $this->wakeCredit();
+        $this->wakeRead();
         if (!$this->sessionClosed) {
             $this->session->sendControl(true, FrameCodec::encode(Frame::reset($this->id, $reason)));
         }

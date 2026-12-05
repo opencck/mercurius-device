@@ -61,6 +61,7 @@ final class HandshakeTest extends TestCase {
         yield 'unknown role' => [self::hello(['role' => 'admin']), 'role'];
         yield 'no common version' => [self::hello(['protocol' => ['min' => 2, 'max' => 3]]), 'version'];
         yield 'too big' => [self::hello(['client' => str_repeat('x', Handshake::MAX_MESSAGE)]), 'too_big'];
+        yield 'json-rpc before the handshake' => ['{"jsonrpc":"2.0","id":1,"method":"exec","params":{}}', 'type'];
         yield 'too many capabilities' => [self::hello(['capabilities' => array_fill(0, 40, 'x')]), 'capabilities'];
     }
 

@@ -26,6 +26,10 @@ final class Session {
     public const CLOSE_PROTOCOL = 4002;
     public const CLOSE_VERSION = 4003;
     public const CLOSE_LINKED = 4009;
+    /** control messages waiting for the writer: a peer that stops reading must not grow our memory */
+    public const MAX_CONTROL_BACKLOG = 1024;
+    /** an answer echoes the id of its request */
+    public const MAX_ID = 64;
 
     /** @var \SplQueue<array{bool, string}> */
     private \SplQueue $control;
@@ -78,6 +82,9 @@ final class Session {
                 }
             }
             $this->fail(self::CLOSE_NORMAL, '', null);
+            if ($this->reason instanceof ProtocolError) {
+                throw $this->reason;
+            }
         } catch (ProtocolError $e) {
             $this->fail(self::CLOSE_PROTOCOL, $e->reason, $e);
             throw $e;
@@ -172,12 +179,20 @@ final class Session {
         if ($this->closed) {
             throw $this->closedError();
         }
+        if ($this->control->count() >= self::MAX_CONTROL_BACKLOG) {
+            $e = new ProtocolError('backlog');
+            $this->fail(self::CLOSE_PROTOCOL, $e->reason, $e);
+            throw $e;
+        }
         $this->control->enqueue([$binary, $bytes]);
         $this->signal();
     }
 
-    /** @internal hands one data frame to the writer and waits until it is sent: a stream has one frame queued at most */
-    public function sendData(string $bytes, ?Cancellation $cancellation = null): void {
+    /**
+     * @internal hands one data frame to the writer and waits until it is sent: a stream has one frame queued at most.
+     * Once queued, the frame goes: the wait is not cancellable, so the caller always knows what was sent.
+     */
+    public function sendData(string $bytes): void {
         if ($this->closed) {
             throw $this->closedError();
         }
@@ -185,7 +200,7 @@ final class Session {
         $done = new DeferredFuture();
         $this->data->enqueue([$bytes, $done]);
         $this->signal();
-        $done->getFuture()->await($cancellation);
+        $done->getFuture()->await();
     }
 
     /**
@@ -253,6 +268,9 @@ final class Session {
         $id = $m['id'] ?? null;
         if ($id !== null && !is_int($id) && !is_string($id)) {
             throw new ProtocolError('jsonrpc');
+        }
+        if (is_string($id) && strlen($id) > self::MAX_ID) {
+            throw new ProtocolError('jsonrpc_id');
         }
         if (isset($m['method']) && is_string($m['method']) && $m['method'] !== '') {
             if ($this->serving >= Policy::MAX_PENDING) {

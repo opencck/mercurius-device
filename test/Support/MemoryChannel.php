@@ -40,7 +40,13 @@ final class MemoryChannel implements Channel {
         return [$a, $b];
     }
 
+    /** a channel whose peer stopped reading: sends wait for ever */
+    public bool $stuck = false;
+
     public function sendText(string $text): void {
+        if ($this->stuck) {
+            (new DeferredFuture())->getFuture()->await();
+        }
         $this->deliver([false, $text]);
     }
 

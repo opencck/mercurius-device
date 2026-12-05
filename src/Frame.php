@@ -37,8 +37,13 @@ final class Frame {
         return new self(self::CREDIT, 0, $stream, pack('N', $delta));
     }
 
+    /**
+     * The reason is made printable ASCII of at most 64 bytes, the way the other side checks it: a bad reason would
+     * close the whole connection, not just the stream.
+     */
     public static function reset(int $stream, string $reason): self {
-        return new self(self::DATA, self::RST, $stream, substr($reason, 0, self::MAX_RESET_REASON));
+        $clean = substr(preg_replace('/[^!-~]/', '_', $reason) ?? '', 0, self::MAX_RESET_REASON);
+        return new self(self::DATA, self::RST, $stream, $clean === '' ? 'reset' : $clean);
     }
 
     /** The delta of a credit frame. */
