@@ -82,8 +82,16 @@ final class Handshake {
     }
 
     /** The answer that ends a handshake that passed; status "pending" — the device waits for the owner's decision. */
-    public static function ready(string $device, string $name, string $status = 'active'): string {
-        return json_encode(['type' => 'ready', 'device' => $device, 'name' => $name, 'status' => $status], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    /**
+     * @param array{version: string, sha256: string}|null $release the client version the server expects for this machine
+     *        and the SHA-256 of its binary: the client offers `update`; older clients skip the field
+     */
+    public static function ready(string $device, string $name, string $status = 'active', ?array $release = null): string {
+        $ready = ['type' => 'ready', 'device' => $device, 'name' => $name, 'status' => $status];
+        if ($release !== null) {
+            $ready['release'] = $release;
+        }
+        return json_encode($ready, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     }
 
     /** The answer that ends one that did not; the connection then closes with 4001. */

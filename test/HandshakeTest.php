@@ -108,6 +108,15 @@ final class HandshakeTest extends TestCase {
         self::assertFalse(Handshake::verifyAuth($auth, $second, self::server()->fingerprint(), self::AUDIENCE));
     }
 
+    public function testReadyCarriesTheReleaseWhenGiven(): void {
+        $ready = json_decode(Handshake::ready('7', 'box', 'active', ['version' => 'v1.2.0', 'sha256' => str_repeat('a', 64)]), true, 4, JSON_THROW_ON_ERROR);
+        self::assertIsArray($ready);
+        self::assertSame(['version' => 'v1.2.0', 'sha256' => str_repeat('a', 64)], $ready['release']);
+        $none = json_decode(Handshake::ready('7', 'box'), true, 4, JSON_THROW_ON_ERROR);
+        self::assertIsArray($none);
+        self::assertArrayNotHasKey('release', $none);
+    }
+
     public function testReadyCarriesTheStatus(): void {
         self::assertSame(['type' => 'ready', 'device' => '7', 'name' => 'box', 'status' => 'pending'], json_decode(Handshake::ready('7', 'box', 'pending'), true, 4, JSON_THROW_ON_ERROR));
         $default = json_decode(Handshake::ready('7', 'box'), true, 4, JSON_THROW_ON_ERROR);
