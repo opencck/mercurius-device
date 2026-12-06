@@ -73,7 +73,8 @@ final class Hello {
         }
         $capabilities = [];
         foreach ($caps as $c) {
-            if (!is_string($c) || preg_match('/^[a-z][a-z0-9_.-]{0,31}$/', $c) !== 1) {
+            // names like exec:bash — a kind and its variant (what mercurius-connect sends for each shell)
+            if (!is_string($c) || preg_match('/^[a-z][a-z0-9_.:-]{0,31}$/', $c) !== 1) {
                 throw new ProtocolError('capabilities');
             }
             $capabilities[] = $c;

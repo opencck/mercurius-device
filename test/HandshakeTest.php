@@ -51,6 +51,12 @@ final class HandshakeTest extends TestCase {
         self::assertSame('linux', $h->info['os']);
     }
 
+    public function testTheCapabilitiesOfMercuriusConnectAreRead(): void {
+        // what mercurius-connect sends: a shell per entry (exec:<shell>), then files, screen, net
+        $caps = ['exec:bash', 'exec:pwsh', 'exec:cmd', 'files', 'screen', 'net'];
+        self::assertSame($caps, Hello::fromJson(self::hello(['capabilities' => $caps]))->capabilities);
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function badHellos(): iterable {
         yield 'not json' => ['{', 'json'];
@@ -63,6 +69,8 @@ final class HandshakeTest extends TestCase {
         yield 'too big' => [self::hello(['client' => str_repeat('x', Handshake::MAX_MESSAGE)]), 'too_big'];
         yield 'json-rpc before the handshake' => ['{"jsonrpc":"2.0","id":1,"method":"exec","params":{}}', 'type'];
         yield 'too many capabilities' => [self::hello(['capabilities' => array_fill(0, 40, 'x')]), 'capabilities'];
+        yield 'capability with a space' => [self::hello(['capabilities' => ['exec: bash']]), 'capabilities'];
+        yield 'capability starting with a colon' => [self::hello(['capabilities' => [':exec']]), 'capabilities'];
     }
 
     /** @dataProvider badHellos */
