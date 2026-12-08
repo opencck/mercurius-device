@@ -24,7 +24,7 @@
 $pending = Handshake::challenge($helloJson, $serverKey, Handshake::audience($url), new Policy());
 // отправить $pending->json, прочитать ответ
 if (!Handshake::verifyAuth($authJson, $pending, $serverKey->fingerprint(), Handshake::audience($url))) { /* отказ */ }
-$session = new Session($channel, new Policy(), fn(string $method, mixed $params, Session $s): mixed => throw new MethodNotFound());
+$session = new Session($transport, new Policy(), fn(string $method, mixed $params, Session $s): mixed => throw new MethodNotFound());
 \Amp\async($session->run(...));
 $result = $session->request('ping', []);
 ```

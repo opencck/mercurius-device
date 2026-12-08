@@ -24,7 +24,7 @@ The wire format is described once, in the [client's BRIEF.md](https://github.com
 $pending = Handshake::challenge($helloJson, $serverKey, Handshake::audience($url), new Policy());
 // send $pending->json, read the answer
 if (!Handshake::verifyAuth($authJson, $pending, $serverKey->fingerprint(), Handshake::audience($url))) { /* deny */ }
-$session = new Session($channel, new Policy(), fn(string $method, mixed $params, Session $s): mixed => throw new MethodNotFound());
+$session = new Session($transport, new Policy(), fn(string $method, mixed $params, Session $s): mixed => throw new MethodNotFound());
 \Amp\async($session->run(...));
 $result = $session->request('ping', []);
 ```
