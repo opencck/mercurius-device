@@ -54,7 +54,7 @@ final class Session {
      *        MethodNotFound for a method it does not know, RpcError to answer with a code of its own
      */
     public function __construct(
-        private readonly Channel $channel,
+        private readonly Transport $transport,
         public readonly Policy $policy,
         private readonly \Closure $handler,
     ) {
@@ -75,7 +75,7 @@ final class Session {
     public function run(): void {
         async($this->writeLoop(...))->ignore();
         try {
-            while (($message = $this->channel->receive()) !== null) {
+            while (($message = $this->transport->receive()) !== null) {
                 [$binary, $bytes] = $message;
                 if ($binary) {
                     $this->onFrame($bytes);
@@ -115,7 +115,7 @@ final class Session {
         $this->closed = true;
         $this->reason = $cause;
         try {
-            $this->channel->close($code, $reason);
+            $this->transport->close($code, $reason);
         } catch (\Throwable) {
             // the connection is already gone
         }
@@ -167,7 +167,7 @@ final class Session {
     /** @param DeferredFuture<null>|null $done */
     private function send(bool $binary, string $bytes, ?DeferredFuture $done): void {
         try {
-            $binary ? $this->channel->sendBinary($bytes) : $this->channel->sendText($bytes);
+            $binary ? $this->transport->sendBinary($bytes) : $this->transport->sendText($bytes);
         } catch (\Throwable $e) {
             $done?->error(new SessionClosed('session closed', $e));
             $this->fail(self::CLOSE_NORMAL, '', $e);

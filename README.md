@@ -10,10 +10,10 @@ both ways and binary frames of streams, each stream with its own credit window.
 - `DeviceKey` — P-256 keys, DER signatures in base64, `SHA256:` fingerprints.
 - `Handshake`, `Hello`, `Policy` — read a device's hello, send the signed challenge, check the answer.
 - `Frame`, `FrameCodec` — binary frames, every field checked.
-- `Session`, `Stream`, `Channel` — requests and notifications both ways, streams with windows; control goes before
+- `Session`, `Stream`, `Transport` — requests and notifications both ways, streams with windows; control goes before
   data, so a stuck stream never delays a request.
 
-The package depends only on `amphp/amp` and `ext-openssl`; the application wraps its WebSocket in `Channel`.
+The package depends only on `amphp/amp` and `ext-openssl`; the application wraps its WebSocket in `Transport`.
 
 The wire format is described once, in the [client's BRIEF.md](https://github.com/opencck/mercurius-connect/blob/master/BRIEF.md)
 (in Russian); this package is checked against the same frame samples and handshake vectors as the Go client.

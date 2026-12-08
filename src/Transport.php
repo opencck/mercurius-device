@@ -14,7 +14,7 @@ use Amp\Cancellation;
  * of waiting for ever; receive limits the size of a message the way the session expects (16 KiB before "ready",
  * then 1 MiB of text or a frame of the policy); during the handshake a binary message is refused, not parsed.
  */
-interface Channel {
+interface Transport {
     public function sendText(string $text): void;
 
     public function sendBinary(string $bytes): void;

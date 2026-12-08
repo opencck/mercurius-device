@@ -11,9 +11,9 @@
 - `DeviceKey` —— P-256 密钥、base64 编码的 DER 签名、`SHA256:` 指纹。
 - `Handshake`、`Hello`、`Policy` —— 解析设备的 hello，发送带签名的质询，校验应答。
 - `Frame`、`FrameCodec` —— 二进制帧，逐字段校验。
-- `Session`、`Stream`、`Channel` —— 双向请求与通知、带窗口的流；控制消息先于数据发送，因此卡住的流不会拖延请求。
+- `Session`、`Stream`、`Transport` —— 双向请求与通知、带窗口的流；控制消息先于数据发送，因此卡住的流不会拖延请求。
 
-本包只依赖 `amphp/amp` 和 `ext-openssl`；应用把自己的 WebSocket 包装为 `Channel`。
+本包只依赖 `amphp/amp` 和 `ext-openssl`；应用把自己的 WebSocket 包装为 `Transport`。
 
 线路格式只在 [客户端的 BRIEF.md](https://github.com/opencck/mercurius-connect/blob/master/BRIEF.md)（俄文）中描述一次；本包使用与 Go
 客户端相同的帧样例和握手向量进行校验。

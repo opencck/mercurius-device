@@ -6,13 +6,13 @@ namespace Mercurius\Device\Test\Support;
 
 use Amp\Cancellation;
 use Amp\DeferredFuture;
-use Mercurius\Device\Channel;
+use Mercurius\Device\Transport;
 use Mercurius\Device\Frame;
 
 /**
  * One end of a connection held in memory. Counts the data bytes it sends, for the window tests.
  */
-final class MemoryChannel implements Channel {
+final class MemoryTransport implements Transport {
     /** @var \SplQueue<array{bool, string}> */
     private \SplQueue $inbox;
     /** @var DeferredFuture<null>|null */
@@ -40,7 +40,7 @@ final class MemoryChannel implements Channel {
         return [$a, $b];
     }
 
-    /** a channel whose peer stopped reading: sends wait for ever */
+    /** a transport whose peer stopped reading: sends wait for ever */
     public bool $stuck = false;
 
     public function sendText(string $text): void {

@@ -15,7 +15,7 @@ use Mercurius\Device\ResetError;
 use Mercurius\Device\RpcError;
 use Mercurius\Device\Session;
 use Mercurius\Device\SessionClosed;
-use Mercurius\Device\Test\Support\MemoryChannel;
+use Mercurius\Device\Test\Support\MemoryTransport;
 
 use function Amp\async;
 use function Amp\delay;
@@ -42,10 +42,10 @@ final class SessionTest extends AsyncTestCase {
     /**
      * @param (\Closure(string, mixed, Session): mixed)|null $ha
      * @param (\Closure(string, mixed, Session): mixed)|null $hb
-     * @return array{Session, Session, MemoryChannel, MemoryChannel}
+     * @return array{Session, Session, MemoryTransport, MemoryTransport}
      */
     private static function pair(?Policy $p = null, ?\Closure $ha = null, ?\Closure $hb = null): array {
-        [$ca, $cb] = MemoryChannel::pair();
+        [$ca, $cb] = MemoryTransport::pair();
         $p ??= self::policy();
         $a = new Session($ca, $p, $ha ?? self::echo());
         $b = new Session($cb, $p, $hb ?? self::echo());
@@ -155,7 +155,7 @@ final class SessionTest extends AsyncTestCase {
 
     /** @dataProvider violations */
     public function testProtocolViolationClosesWith4002(string $frame, int $times): void {
-        [$ca, $cb] = MemoryChannel::pair();
+        [$ca, $cb] = MemoryTransport::pair();
         $s = new Session($ca, self::policy(window: 32768), self::echo());
         $s->openStream(1);
         $run = async($s->run(...));
@@ -215,7 +215,7 @@ final class SessionTest extends AsyncTestCase {
         $release->complete();
         $a->close();
 
-        [$ca, $cb] = MemoryChannel::pair();
+        [$ca, $cb] = MemoryTransport::pair();
         $s = new Session($ca, self::policy(), self::echo());
         $run = async($s->run(...));
         $cb->sendText('{"jsonrpc":"2.0","method":"x","params":"' . str_repeat('a', Policy::MAX_TEXT) . '"}');
