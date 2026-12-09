@@ -1,9 +1,9 @@
 # BRIEF — mercurius-device
 
-Серверная сторона протокола устройств Меркурия для AMPHP v3: машины (клиент машины
+Серверная сторона протокола устройств Меркуриуса для AMPHP v3: машины (клиент машины
 [`mercurius-connect`](https://github.com/opencck/mercurius-connect)) и, позже, клиента для рабочего стола. Компонент
 опознаёт устройство по ключу ECDSA P-256 в рукопожатии, читает и пишет двоичные кадры потоков с кредитным окном и
-ведёт JSON-RPC в обе стороны по одному WebSocket. Компонент — часть Меркурия (`opencck/mercurius-device`, пространство
+ведёт JSON-RPC в обе стороны по одному WebSocket. Компонент — часть Меркуриуса (`opencck/mercurius-device`, пространство
 имён `Mercurius\Device`), но от приложения не зависит: только `amphp/amp` и `ext-openssl`.
 
 **Формат протокола записан один раз — в [BRIEF.md клиента](https://github.com/opencck/mercurius-connect/blob/master/BRIEF.md#протокол).**
@@ -76,6 +76,6 @@
 `composer check` — PHPUnit, PHPStan (`max`), Psalm (`errorLevel 1`). Образцы кадров и векторы рукопожатия —
 копии из клиента (`test/Fixtures/`), их источник — клиент на Go: подписи, сделанные в Go, проверяются здесь.
 
-## Связь с Меркурием
+## Связь с Меркуриусом
 
 Сабмодуль `packages/device/` основного репозитория, путь в `composer.json`.

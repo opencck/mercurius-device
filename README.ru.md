@@ -2,7 +2,7 @@
 
 [English](README.md) | **Русский** | [中文](README.cn.md)
 
-Серверная сторона протокола устройств [Меркурия](https://github.com/opencck/mercurius) для AMPHP v3. Устройство —
+Серверная сторона протокола устройств [Меркуриуса (Меркурия)](https://github.com/opencck/mercurius) для AMPHP v3. Устройство —
 машина с клиентом [mercurius-connect](https://github.com/opencck/mercurius-connect), позже клиент для рабочего
 стола — опознаётся по ключу ECDSA P-256. После рукопожатия, доказывающего оба ключа, один WebSocket несёт JSON-RPC
 в обе стороны и двоичные кадры потоков, у каждого потока — своё кредитное окно.
