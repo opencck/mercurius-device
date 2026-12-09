@@ -32,7 +32,7 @@ final class Stream {
     private bool $sessionClosed = false;
     private int $sent = 0;
 
-    public function __construct(private readonly Session $session, public readonly int $id, private readonly Policy $policy) {
+    public function __construct(private readonly Session $session, public readonly int $id, private readonly LinkParams $policy) {
         $this->sendWindow = $policy->window;
         $this->receiveRoom = $policy->window;
     }

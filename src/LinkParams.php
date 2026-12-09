@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Mercurius\Device;
 
 /**
- * What the server names in the handshake and both sides then hold to: the ping, the frame cap, the window of a
- * stream, the streams at once.
+ * The link params: what the server names in the handshake (the field policy) and both sides then hold to — the ping,
+ * the frame cap, the window of a stream, the streams at once.
  *
  * spec: brief/connections.md#связь-и-разрывы
  * ref: references/yamux/const.go@98ba9c9:L126-L129 (initialStreamWindow) — 256 KiB per stream
  * ref: references/chisel/main.go@5ee6c74:L169 — keepalive 25 s, under the minute a proxy keeps a silent socket
  */
-final class Policy {
+final class LinkParams {
     /** A text message after the handshake: JSON-RPC carries parameters, not data. */
     public const MAX_TEXT = 1_048_576;
     /** Requests of the other side waiting for our answer. */

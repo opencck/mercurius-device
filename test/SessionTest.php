@@ -9,7 +9,7 @@ use Amp\TimeoutCancellation;
 use Mercurius\Device\Frame;
 use Mercurius\Device\FrameCodec;
 use Mercurius\Device\MethodNotFound;
-use Mercurius\Device\Policy;
+use Mercurius\Device\LinkParams;
 use Mercurius\Device\ProtocolError;
 use Mercurius\Device\ResetError;
 use Mercurius\Device\RpcError;
@@ -24,8 +24,8 @@ use function Amp\delay;
  * The PHP session: the same behaviour as the Go one — requests both ways, windows, control before data, limits.
  */
 final class SessionTest extends AsyncTestCase {
-    private static function policy(int $window = 65536, int $streams = 4): Policy {
-        return new Policy(frame: 16384, window: $window, streams: $streams);
+    private static function policy(int $window = 65536, int $streams = 4): LinkParams {
+        return new LinkParams(frame: 16384, window: $window, streams: $streams);
     }
 
     /** @return \Closure(string, mixed, Session): mixed */
@@ -44,7 +44,7 @@ final class SessionTest extends AsyncTestCase {
      * @param (\Closure(string, mixed, Session): mixed)|null $hb
      * @return array{Session, Session, MemoryTransport, MemoryTransport}
      */
-    private static function pair(?Policy $p = null, ?\Closure $ha = null, ?\Closure $hb = null): array {
+    private static function pair(?LinkParams $p = null, ?\Closure $ha = null, ?\Closure $hb = null): array {
         [$ca, $cb] = MemoryTransport::pair();
         $p ??= self::policy();
         $a = new Session($ca, $p, $ha ?? self::echo());
@@ -202,7 +202,7 @@ final class SessionTest extends AsyncTestCase {
             return 1;
         };
         [$a] = self::pair(hb: $slow);
-        for ($i = 0; $i < Policy::MAX_PENDING; $i++) {
+        for ($i = 0; $i < LinkParams::MAX_PENDING; $i++) {
             async(static fn(): mixed => $a->request('wait', []))->ignore();
         }
         delay(0.05);
@@ -218,7 +218,7 @@ final class SessionTest extends AsyncTestCase {
         [$ca, $cb] = MemoryTransport::pair();
         $s = new Session($ca, self::policy(), self::echo());
         $run = async($s->run(...));
-        $cb->sendText('{"jsonrpc":"2.0","method":"x","params":"' . str_repeat('a', Policy::MAX_TEXT) . '"}');
+        $cb->sendText('{"jsonrpc":"2.0","method":"x","params":"' . str_repeat('a', LinkParams::MAX_TEXT) . '"}');
         try {
             $run->await(new TimeoutCancellation(2));
             self::fail('oversized text accepted');

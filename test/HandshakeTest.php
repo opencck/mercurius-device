@@ -7,7 +7,7 @@ namespace Mercurius\Device\Test;
 use Mercurius\Device\DeviceKey;
 use Mercurius\Device\Handshake;
 use Mercurius\Device\Hello;
-use Mercurius\Device\Policy;
+use Mercurius\Device\LinkParams;
 use Mercurius\Device\ProtocolError;
 use PHPUnit\Framework\TestCase;
 
@@ -84,7 +84,7 @@ final class HandshakeTest extends TestCase {
     }
 
     public function testChallengeProvesTheServerKey(): void {
-        $pending = Handshake::challenge(self::hello(), self::server(), self::AUDIENCE, new Policy());
+        $pending = Handshake::challenge(self::hello(), self::server(), self::AUDIENCE, new LinkParams());
         $ch = json_decode($pending->json, true, 8, JSON_THROW_ON_ERROR);
         self::assertIsArray($ch);
         self::assertSame('challenge', $ch['type']);
@@ -97,7 +97,7 @@ final class HandshakeTest extends TestCase {
     }
 
     public function testAuth(): void {
-        $pending = Handshake::challenge(self::hello(), self::server(), self::AUDIENCE, new Policy());
+        $pending = Handshake::challenge(self::hello(), self::server(), self::AUDIENCE, new LinkParams());
         $data = Handshake::clientData(self::AUDIENCE, $pending->nonce, $pending->hello->nonce, self::server()->fingerprint());
         $auth = json_encode(['type' => 'auth', 'signature' => self::client()->sign($data)], JSON_THROW_ON_ERROR);
         self::assertTrue(Handshake::verifyAuth($auth, $pending, self::server()->fingerprint(), self::AUDIENCE));
@@ -108,10 +108,10 @@ final class HandshakeTest extends TestCase {
 
     public function testAuthOfAnEarlierConnectionDoesNotPass(): void {
         $hello = self::hello();
-        $first = Handshake::challenge($hello, self::server(), self::AUDIENCE, new Policy());
+        $first = Handshake::challenge($hello, self::server(), self::AUDIENCE, new LinkParams());
         $data = Handshake::clientData(self::AUDIENCE, $first->nonce, $first->hello->nonce, self::server()->fingerprint());
         $auth = json_encode(['type' => 'auth', 'signature' => self::client()->sign($data)], JSON_THROW_ON_ERROR);
-        $second = Handshake::challenge($hello, self::server(), self::AUDIENCE, new Policy());
+        $second = Handshake::challenge($hello, self::server(), self::AUDIENCE, new LinkParams());
         self::assertNotSame($first->nonce, $second->nonce);
         self::assertFalse(Handshake::verifyAuth($auth, $second, self::server()->fingerprint(), self::AUDIENCE));
     }

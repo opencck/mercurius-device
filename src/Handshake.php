@@ -49,7 +49,7 @@ final class Handshake {
      *
      * @throws ProtocolError a hello that does not hold
      */
-    public static function challenge(string $helloJson, DeviceKey $server, string $audience, Policy $policy): Pending {
+    public static function challenge(string $helloJson, DeviceKey $server, string $audience, LinkParams $policy): Pending {
         $hello = Hello::fromJson($helloJson);
         $nonce = base64_encode(random_bytes(32));
         $json = json_encode([

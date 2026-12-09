@@ -55,7 +55,7 @@ final class Session {
      */
     public function __construct(
         private readonly Transport $transport,
-        public readonly Policy $policy,
+        public readonly LinkParams $policy,
         private readonly \Closure $handler,
     ) {
         /** @var \SplQueue<array{bool, string}> $control */
@@ -254,7 +254,7 @@ final class Session {
 
     /** @throws ProtocolError */
     private function onText(string $text): void {
-        if (strlen($text) > Policy::MAX_TEXT) {
+        if (strlen($text) > LinkParams::MAX_TEXT) {
             throw new ProtocolError('text_too_big');
         }
         try {
@@ -275,7 +275,7 @@ final class Session {
             throw new ProtocolError('jsonrpc_id');
         }
         if (isset($m['method']) && is_string($m['method']) && $m['method'] !== '') {
-            if ($this->serving >= Policy::MAX_PENDING) {
+            if ($this->serving >= LinkParams::MAX_PENDING) {
                 if ($id !== null) {
                     $this->reply($id, null, new RpcError('too many requests', RpcError::BUSY));
                 }

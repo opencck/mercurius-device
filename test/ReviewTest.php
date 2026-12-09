@@ -11,7 +11,7 @@ use Amp\TimeoutCancellation;
 use Mercurius\Device\Frame;
 use Mercurius\Device\FrameCodec;
 use Mercurius\Device\MethodNotFound;
-use Mercurius\Device\Policy;
+use Mercurius\Device\LinkParams;
 use Mercurius\Device\ProtocolError;
 use Mercurius\Device\Session;
 use Mercurius\Device\Test\Support\MemoryTransport;
@@ -33,7 +33,7 @@ final class ReviewTest extends AsyncTestCase {
     /** @return array{Session, Session, MemoryTransport, MemoryTransport} */
     private static function pair(): array {
         [$ca, $cb] = MemoryTransport::pair();
-        $p = new Policy(frame: 16384, window: 65536, streams: 4);
+        $p = new LinkParams(frame: 16384, window: 65536, streams: 4);
         $a = new Session($ca, $p, self::handler());
         $b = new Session($cb, $p, self::handler());
         async($a->run(...))->ignore();
@@ -70,7 +70,7 @@ final class ReviewTest extends AsyncTestCase {
 
     public function testAPeerThatStopsReadingCannotGrowTheQueue(): void {
         [$ca, $cb] = MemoryTransport::pair();
-        $s = new Session($ca, new Policy(), self::handler());
+        $s = new Session($ca, new LinkParams(), self::handler());
         $run = async($s->run(...));
         $ca->stuck = true;
         for ($i = 0; $i < Session::MAX_CONTROL_BACKLOG + 50; $i++) {
@@ -87,7 +87,7 @@ final class ReviewTest extends AsyncTestCase {
 
     public function testALongIdIsAViolation(): void {
         [$ca, $cb] = MemoryTransport::pair();
-        $s = new Session($ca, new Policy(), self::handler());
+        $s = new Session($ca, new LinkParams(), self::handler());
         $run = async($s->run(...));
         $cb->sendText('{"jsonrpc":"2.0","id":"' . str_repeat('i', 65) . '","method":"nope","params":{}}');
         try {
