@@ -12,7 +12,7 @@ use Amp\Cancellation;
  *
  * Duties of an implementation: a send that cannot finish in a bounded time (the peer stopped reading) throws instead
  * of waiting for ever; receive limits the size of a message the way the session expects (16 KiB before "ready",
- * then 1 MiB of text or a frame of the policy); during the handshake a binary message is refused, not parsed.
+ * then 1 MiB of text or a frame of the link params); during the handshake a binary message is refused, not parsed.
  */
 interface Transport {
     public function sendText(string $text): void;

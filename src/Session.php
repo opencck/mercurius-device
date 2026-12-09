@@ -15,7 +15,7 @@ use function Amp\async;
  * JSON-RPC both ways and the streams of one connection whose handshake is done. One writer sends everything:
  * control (JSON-RPC, credit, reset) always before data, and data frames of different streams take turns one frame
  * each, so a stream out of credit or a big transfer never delays a request or another stream. The other side gets
- * a closed list of methods (the handler) and fixed limits: streams from the policy, 64 waiting requests, 1 MiB text.
+ * a closed list of methods (the handler) and fixed limits: streams from the link params, 64 waiting requests, 1 MiB text.
  *
  * spec: brief/connections.md#кадры-и-потоки
  * ref: references/yamux/session.go@98ba9c9:L480-L530 (send) — one send queue there; here control goes first
@@ -209,7 +209,7 @@ final class Session {
      * Registers a stream whose number a request named. Both sides call it: the opener before it sends the request,
      * the other side when it accepts it.
      *
-     * @throws \OverflowException as many streams as the policy allows are open
+     * @throws \OverflowException as many streams as the link params allow are open
      * @throws \LogicException the number is in use
      */
     public function openStream(int $id): Stream {

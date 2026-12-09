@@ -9,7 +9,7 @@
 密钥识别。在证明双方密钥的握手之后，一个 WebSocket 双向承载 JSON-RPC 和流的二进制帧，每个流都有自己的信用窗口。
 
 - `DeviceKey` —— P-256 密钥、base64 编码的 DER 签名、`SHA256:` 指纹。
-- `Handshake`、`Hello`、`Policy` —— 解析设备的 hello，发送带签名的质询，校验应答。
+- `Handshake`、`Hello`、`LinkParams` —— 解析设备的 hello，发送带签名的质询，校验应答。
 - `Frame`、`FrameCodec` —— 二进制帧，逐字段校验。
 - `Session`、`Stream`、`Transport` —— 双向请求与通知、带窗口的流；控制消息先于数据发送，因此卡住的流不会拖延请求。
 
@@ -21,10 +21,10 @@
 ## 用法
 
 ```php
-$pending = Handshake::challenge($helloJson, $serverKey, Handshake::audience($url), new Policy());
+$pending = Handshake::challenge($helloJson, $serverKey, Handshake::audience($url), new LinkParams());
 // 发送 $pending->json，读取应答
 if (!Handshake::verifyAuth($authJson, $pending, $serverKey->fingerprint(), Handshake::audience($url))) { /* 拒绝 */ }
-$session = new Session($transport, new Policy(), fn(string $method, mixed $params, Session $s): mixed => throw new MethodNotFound());
+$session = new Session($transport, new LinkParams(), fn(string $method, mixed $params, Session $s): mixed => throw new MethodNotFound());
 \Amp\async($session->run(...));
 $result = $session->request('ping', []);
 ```

@@ -3,12 +3,12 @@
 [English](README.md) | **Русский** | [中文](README.cn.md)
 
 Серверная сторона протокола устройств [Меркурия](https://github.com/opencck/mercurius) для AMPHP v3. Устройство —
-подключённая машина с [mercurius-connect](https://github.com/opencck/mercurius-connect), позже клиент для рабочего
+машина с клиентом [mercurius-connect](https://github.com/opencck/mercurius-connect), позже клиент для рабочего
 стола — опознаётся по ключу ECDSA P-256. После рукопожатия, доказывающего оба ключа, один WebSocket несёт JSON-RPC
 в обе стороны и двоичные кадры потоков, у каждого потока — своё кредитное окно.
 
 - `DeviceKey` — ключи P-256, подписи DER в base64, отпечатки `SHA256:`.
-- `Handshake`, `Hello`, `Policy` — разобрать `hello` устройства, отправить подписанный вызов, проверить ответ.
+- `Handshake`, `Hello`, `LinkParams` — разобрать `hello` устройства, отправить подписанный вызов, проверить ответ.
 - `Frame`, `FrameCodec` — двоичные кадры с проверкой каждого поля.
 - `Session`, `Stream`, `Transport` — запросы и уведомления в обе стороны, потоки с окнами; управление идёт раньше
   данных, поэтому застрявший поток не задерживает запрос.
@@ -21,10 +21,10 @@
 ## Использование
 
 ```php
-$pending = Handshake::challenge($helloJson, $serverKey, Handshake::audience($url), new Policy());
+$pending = Handshake::challenge($helloJson, $serverKey, Handshake::audience($url), new LinkParams());
 // отправить $pending->json, прочитать ответ
 if (!Handshake::verifyAuth($authJson, $pending, $serverKey->fingerprint(), Handshake::audience($url))) { /* отказ */ }
-$session = new Session($transport, new Policy(), fn(string $method, mixed $params, Session $s): mixed => throw new MethodNotFound());
+$session = new Session($transport, new LinkParams(), fn(string $method, mixed $params, Session $s): mixed => throw new MethodNotFound());
 \Amp\async($session->run(...));
 $result = $session->request('ping', []);
 ```
