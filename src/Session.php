@@ -48,6 +48,8 @@ final class Session {
     private int $nextId = 0;
     private int $serving = 0;
     private int $dropped = 0;
+    /** bytes of control messages queued and not yet written */
+    private int $backlogBytes = 0;
 
     /**
      * @param \Closure(string, mixed, Session): mixed $handler answers a method of the other side; throws
@@ -103,6 +105,15 @@ final class Session {
         return $this->closed;
     }
 
+    /**
+     * Bytes of control messages (requests, answers, notifications) handed to the session and not yet written to the
+     * transport, the one the writer is sending included: a caller bounds its own sending by it, since a peer that
+     * stops reading would otherwise grow the queue up to MAX_CONTROL_BACKLOG messages of any size.
+     */
+    public function backlog(): int {
+        return $this->backlogBytes;
+    }
+
     /** Frames for streams that are not open — legal after a reset, so counted, not fatal. */
     public function dropped(): int {
         return $this->dropped;
@@ -114,6 +125,7 @@ final class Session {
         }
         $this->closed = true;
         $this->reason = $cause;
+        $this->backlogBytes = 0;
         try {
             $this->transport->close($code, $reason);
         } catch (\Throwable) {
@@ -150,6 +162,7 @@ final class Session {
             if (!$this->control->isEmpty()) {
                 [$binary, $bytes] = $this->control->dequeue();
                 $this->send($binary, $bytes, null);
+                $this->backlogBytes = max(0, $this->backlogBytes - strlen($bytes));
                 continue;
             }
             if (!$this->data->isEmpty()) {
@@ -187,6 +200,7 @@ final class Session {
             throw $e;
         }
         $this->control->enqueue([$binary, $bytes]);
+        $this->backlogBytes += strlen($bytes);
         $this->signal();
     }
 

@@ -266,6 +266,25 @@ final class SessionTest extends AsyncTestCase {
         $a->close();
     }
 
+    public function testBacklogCountsTheBytesOfControlWaitingForTheWriter(): void {
+        [$a, , $ca] = self::pair();
+        $backlog = static fn(): int => $a->backlog();
+        self::assertSame(0, $backlog());
+        $ca->stuck = true;
+        $a->notify('one', 'x'); // taken by the writer, which then waits on the transport for ever: still not sent
+        delay(0.01);
+        $a->notify('two', str_repeat('y', 1000));
+        $a->notify('three', str_repeat('z', 2000));
+        self::assertSame(
+            strlen('{"jsonrpc":"2.0","method":"one","params":"x"}')
+            + strlen('{"jsonrpc":"2.0","method":"two","params":"' . str_repeat('y', 1000) . '"}')
+            + strlen('{"jsonrpc":"2.0","method":"three","params":"' . str_repeat('z', 2000) . '"}'),
+            $backlog(),
+        );
+        $a->close();
+        self::assertSame(0, $backlog());
+    }
+
     public function testWriterFailsWhenChannelCloses(): void {
         [$a, $b, $ca] = self::pair();
         $w = $a->openStream(1);
