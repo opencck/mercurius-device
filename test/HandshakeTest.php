@@ -57,6 +57,27 @@ final class HandshakeTest extends TestCase {
         self::assertSame($caps, Hello::fromJson(self::hello(['capabilities' => $caps]))->capabilities);
     }
 
+    public function testTheWorkingFolderAndTheProjectFoldersAreRead(): void {
+        // spec: brief/connections.md#рабочий-каталог-машины — the client names its folders at every handshake
+        $h = Hello::fromJson(self::hello(['dir' => 'C:\\Users\\me\\work', 'projects' => ['12' => '/home/me/game', '7' => 'D:\\x']]));
+        self::assertSame('C:\\Users\\me\\work', $h->dir);
+        self::assertSame([12 => '/home/me/game', 7 => 'D:\\x'], $h->projects);
+        $plain = Hello::fromJson(self::hello());
+        self::assertNull($plain->dir, 'an older client names no folder');
+        self::assertSame([], $plain->projects);
+        self::assertSame([], Hello::fromJson(self::hello(['projects' => []]))->projects, 'an empty object of Go may come as []');
+    }
+
+    public function testAHelloWithAHundredLongProjectFoldersFits(): void {
+        $projects = [];
+        for ($i = 1; $i <= Hello::MAX_PROJECTS; ++$i) {
+            // the worst case of Windows: every backslash doubles in JSON
+            $projects[(string) $i] = 'C:' . str_repeat('\\', Hello::MAX_PATH - 2);
+        }
+        $h = Hello::fromJson(self::hello(['dir' => '/' . str_repeat('d', Hello::MAX_PATH - 1), 'projects' => $projects]));
+        self::assertCount(Hello::MAX_PROJECTS, $h->projects);
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function badHellos(): iterable {
         yield 'not json' => ['{', 'json'];
@@ -71,6 +92,17 @@ final class HandshakeTest extends TestCase {
         yield 'too many capabilities' => [self::hello(['capabilities' => array_fill(0, 40, 'x')]), 'capabilities'];
         yield 'capability with a space' => [self::hello(['capabilities' => ['exec: bash']]), 'capabilities'];
         yield 'capability starting with a colon' => [self::hello(['capabilities' => [':exec']]), 'capabilities'];
+        yield 'dir not a string' => [self::hello(['dir' => 5]), 'dir'];
+        yield 'dir too long' => [self::hello(['dir' => '/' . str_repeat('x', Hello::MAX_PATH)]), 'dir'];
+        yield 'dir with a control character' => [self::hello(['dir' => "/home/me\n/x"]), 'dir'];
+        yield 'projects not an object' => [self::hello(['projects' => 'x']), 'projects'];
+        yield 'projects as a list' => [self::hello(['projects' => ['/a']]), 'projects'];
+        yield 'project id not decimal' => [self::hello(['projects' => ['x1' => '/a']]), 'projects'];
+        yield 'project id with a sign' => [self::hello(['projects' => ['-1' => '/a']]), 'projects'];
+        yield 'project folder not a string' => [self::hello(['projects' => ['1' => ['/a']]]), 'projects'];
+        yield 'project folder empty' => [self::hello(['projects' => ['1' => '']]), 'projects'];
+        yield 'project folder too long' => [self::hello(['projects' => ['1' => '/' . str_repeat('x', Hello::MAX_PATH)]]), 'projects'];
+        yield 'too many projects' => [self::hello(['projects' => array_combine(array_map('strval', range(1, Hello::MAX_PROJECTS + 1)), array_fill(0, Hello::MAX_PROJECTS + 1, '/a'))]), 'projects'];
     }
 
     /** @dataProvider badHellos */

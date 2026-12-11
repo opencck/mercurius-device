@@ -16,7 +16,7 @@ final class Handshake {
     public const SUBPROTOCOL = 'mercurius-device.1';
     public const VERSION = 1;
     /** A message before "ready": nobody is known yet, so nobody gets room. */
-    public const MAX_MESSAGE = 16384;
+    public const MAX_MESSAGE = 262144;
 
     /**
      * The address in one spelling: ws and wss are http and https, the host in lower case, a port only when it is

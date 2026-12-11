@@ -9,14 +9,21 @@ namespace Mercurius\Device;
  * taken on trust and nothing is large.
  *
  * spec: brief/connections.md#рукопожатие-и-опознание-устройства
+ * spec: brief/connections.md#рабочий-каталог-машины — `dir` and `projects`: the folders the client names, words of the
+ *       device for showing and for a default; what is allowed, the client decides
  */
 final class Hello {
     public const ROLES = ['machine', 'chat'];
     private const MAX_CAPABILITIES = 16;
+    /** project folders a client names at most */
+    public const MAX_PROJECTS = 100;
+    /** bytes of one path */
+    public const MAX_PATH = 1024;
 
     /**
      * @param array{os: string, arch: string, host: string, user: string} $info
      * @param list<string> $capabilities
+     * @param array<int, string> $projects project id → the project folder on the machine
      */
     private function __construct(
         public readonly string $role,
@@ -27,6 +34,9 @@ final class Hello {
         public readonly array $info,
         public readonly array $capabilities,
         public readonly ?string $enroll,
+        /** the machine working folder; null — the client named none */
+        public readonly ?string $dir = null,
+        public readonly array $projects = [],
     ) {}
 
     /** @throws ProtocolError */
@@ -85,6 +95,26 @@ final class Hello {
             throw new ProtocolError('enroll');
         }
         $enroll = is_string($enroll) ? $enroll : null;
+        /** @var mixed $dir */
+        $dir = $m['dir'] ?? null;
+        if ($dir !== null && (!is_string($dir) || !self::path($dir))) {
+            throw new ProtocolError('dir');
+        }
+        /** @var mixed $given */
+        $given = $m['projects'] ?? [];
+        // an empty object may come as [] from a client that keeps a nil map
+        if (!is_array($given) || count($given) > self::MAX_PROJECTS || ($given !== [] && array_is_list($given))) {
+            throw new ProtocolError('projects');
+        }
+        $projects = [];
+        /** @var mixed $path */
+        foreach ($given as $id => $path) {
+            // a decimal id: json_decode makes "12" the key 12, anything else stays a string
+            if (!is_int($id) || $id < 1 || !is_string($path) || !self::path($path)) {
+                throw new ProtocolError('projects');
+            }
+            $projects[$id] = $path;
+        }
         return new self(
             $role,
             $key,
@@ -94,6 +124,13 @@ final class Hello {
             ['os' => $text($info['os'] ?? null, 32), 'arch' => $text($info['arch'] ?? null, 32), 'host' => $text($info['host'] ?? null, 255), 'user' => $text($info['user'] ?? null, 255)],
             $capabilities,
             $enroll,
+            is_string($dir) ? $dir : null,
+            $projects,
         );
+    }
+
+    /** A path to show and to start from: not empty, not too long, no control characters. */
+    private static function path(string $path): bool {
+        return $path !== '' && strlen($path) <= self::MAX_PATH && preg_match('/[\x00-\x1f\x7f]/', $path) !== 1;
     }
 }
