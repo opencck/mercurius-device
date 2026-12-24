@@ -14,7 +14,7 @@ namespace Mercurius\Device;
  */
 final class Hello {
     public const ROLES = ['machine', 'chat'];
-    private const MAX_CAPABILITIES = 16;
+    private const MAX_CAPABILITIES = 32;
     /** project folders a client names at most */
     public const MAX_PROJECTS = 100;
     /** bytes of one path */
